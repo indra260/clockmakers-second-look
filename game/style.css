@@ -1,0 +1,77 @@
+/* The Clockmaker's Second Look — page chrome around the canvas.
+   The game itself is drawn on the canvas; this only centres it on a
+   deep-indigo page and keeps it crisp at any window size. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: #14102c;
+  background-image:
+    radial-gradient(1100px 620px at 50% 38%, #2a1f52 0%, #14102c 68%);
+  color: #f4ead8;
+  font-family: Verdana, Geneva, sans-serif;
+}
+
+.stage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+}
+
+canvas#game {
+  width: min(1280px, 100%);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(232, 179, 75, 0.35),
+    0 0 90px rgba(232, 179, 75, 0.10);
+  cursor: crosshair;
+  /* The lens follows the pointer; a touch drag must track it, not
+     scroll the page out from under the pictures. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas#game:focus-visible {
+  outline: 3px solid #7ad3f0;
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fallback {
+  margin: 0;
+  max-width: 1280px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #9d92b4;
+}
+
+@media (max-height: 760px) {
+  .fallback { display: none; }
+  .stage { padding: 6px; }
+}
+
+@media (max-width: 640px) {
+  .stage { padding: 6px; gap: 6px; }
+  canvas#game { border-radius: 10px; }
+  .fallback { font-size: 12px; }
+}

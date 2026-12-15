@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockmaker's Second Look — a spot-the-difference game</title>
+<meta name="description" content="Four quiet rooms, thirty-six small betrayals. A spot-the-difference game with procedural scenes, a magnifying lens, rationed Second Looks, streaks, hints, hearts and stars.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="stage">
+  <canvas id="game" width="1280" height="720" tabindex="0"
+    aria-label="The Clockmaker's Second Look: two nearly identical pictures side by side. Click a difference in either picture to circle it, or use the arrow keys and Enter."></canvas>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <p class="fallback">
+    Click a difference in either picture to circle it — or move the
+    crosshair with the arrow keys and press Enter. B spends a Second
+    Look (the right picture flips back to the original; watch what
+    flickers), Z toggles the 2.2× lens, H asks for a hint, P pauses
+    (both pictures are covered), M mutes, and V reveals the misses
+    after a loss. Four scenes, nine differences each; stars and best
+    scores are saved on this device.
+  </p>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
