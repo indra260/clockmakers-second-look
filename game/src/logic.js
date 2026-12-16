@@ -50,6 +50,8 @@ export function startLevel(campaign, levelIndex) {
     score: 0,
     wrongAt: null, // {x, y, panel, until} for the red X flash
     lastFoundId: null,
+    lastFindAt: null, // elapsed time of the previous find (swift bonus)
+    swiftCount: 0, // finds chained inside the swift window
   };
   return campaign;
 }
@@ -80,12 +82,16 @@ export function guess(campaign, x, y, panel = 0) {
   let nearestDist = Infinity;
   let nearestUnfound = null;
   let nearestUnfoundDist = Infinity;
+  let closestUnfoundDist = Infinity; // any unfound diff, for warmth
   for (const diff of scene.diffs) {
     const dist = Math.hypot(diff.x - x, diff.y - y);
     if (dist < nearestDist) { nearestDist = dist; nearest = diff; }
-    if (!lv.found.has(diff.id) && dist <= Math.max(radius, diff.r) &&
-        dist < nearestUnfoundDist) {
-      nearestUnfoundDist = dist; nearestUnfound = diff;
+    if (!lv.found.has(diff.id)) {
+      if (dist < closestUnfoundDist) closestUnfoundDist = dist;
+      if (dist <= Math.max(radius, diff.r) &&
+          dist < nearestUnfoundDist) {
+        nearestUnfoundDist = dist; nearestUnfound = diff;
+      }
     }
   }
   if (nearestUnfound) { nearest = nearestUnfound; nearestDist = nearestUnfoundDist; }
@@ -102,23 +108,37 @@ export function guess(campaign, x, y, panel = 0) {
     lv.streak += 1;
     lv.bestStreak = Math.max(lv.bestStreak, lv.streak);
     const streakBonus = Math.min(150, (lv.streak - 1) * 25);
-    const points = (100 + streakBonus) * campaign.difficulty.scoreMul;
+    // Swift chain: a find within nine seconds of the previous one
+    // (or of the scene opening) pays a tempo bonus, so a hot streak
+    // is worth pressing instead of admiring.
+    const gap = lv.elapsed - (lv.lastFindAt ?? 0);
+    const swift = gap <= 9 ? 40 * campaign.difficulty.scoreMul : 0;
+    if (swift) lv.swiftCount += 1;
+    lv.lastFindAt = lv.elapsed;
+    const points = (100 + streakBonus) * campaign.difficulty.scoreMul + swift;
     lv.score += points;
-    campaign.message = nearest.label + '  +' + points;
+    campaign.message = nearest.label + '  +' + points +
+      (swift ? '  ·  SWIFT +' + swift : '');
     campaign.messageKind = 'good';
     if (lv.found.size === scene.diffs.length) finishLevel(campaign, true);
-    return { result: 'found', diff: nearest, points };
+    return { result: 'found', diff: nearest, points, swift };
   }
   lv.mistakes += 1;
   lv.hearts -= 1;
   lv.streak = 0;
   lv.secondsLeft = Math.max(0, lv.secondsLeft - 5);
   lv.wrongAt = { x, y, panel, until: lv.elapsed + 0.7 };
-  campaign.message = 'Nothing there. −5 seconds, one heart gone.';
+  // Warmth, not charity: a miss just outside a difference's circle
+  // still costs the heart and the seconds, but the game admits the
+  // player was close, so the next look is informed instead of blind.
+  const warm = closestUnfoundDist <= 100;
+  campaign.message = warm
+    ? 'Warm — something near there has changed. −5s, one heart gone.'
+    : 'Nothing there. −5 seconds, one heart gone.';
   campaign.messageKind = 'bad';
   if (lv.hearts <= 0) finishLevel(campaign, false, 'hearts');
   else if (lv.secondsLeft <= 0) finishLevel(campaign, false, 'time');
-  return { result: 'wrong', nearest, nearestDist };
+  return { result: 'wrong', nearest, nearestDist, warm };
 }
 
 export function useHint(campaign) {
@@ -275,6 +295,31 @@ export function restoreProgress(campaign, saved) {
     campaign.difficulty = DIFFICULTIES[saved.difficultyId];
   }
   return campaign;
+}
+
+// The campaign's long game in one title: total stars across the four
+// scenes earn a clockmaker's rank, and the next rank's threshold is
+// spelled out so a replay always has a named target.
+const RANKS = [
+  { at: 12, title: 'Master of Second Looks' },
+  { at: 10, title: 'Keeper of the Hours' },
+  { at: 8, title: 'Journeyman of the Gearloft' },
+  { at: 5, title: 'Apprentice Eye' },
+  { at: 1, title: 'Casual Glancer' },
+  { at: 0, title: 'Untested Eye' },
+];
+
+export function campaignRank(campaign) {
+  const stars = campaign.stars.reduce((a, b) => a + b, 0);
+  const i = RANKS.findIndex((r) => stars >= r.at);
+  const rank = RANKS[i];
+  const next = i > 0 ? RANKS[i - 1] : null;
+  return {
+    stars,
+    title: rank.title,
+    nextTitle: next ? next.title : null,
+    starsToNext: next ? next.at - stars : 0,
+  };
 }
 
 export function formatClock(seconds) {

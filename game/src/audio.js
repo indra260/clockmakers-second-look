@@ -69,11 +69,21 @@ export const sfx = {
         { type: 'triangle', at: i * 0.055, dur: 0.34, gain: 0.16 }));
     knock(0, 0.08);
   },
+  swift() {
+    // A quick rising tick over the find arpeggio: tempo, rewarded.
+    tone(1568, { type: 'triangle', at: 0.16, dur: 0.22, gain: 0.12 });
+    tone(2093, { type: 'triangle', at: 0.23, dur: 0.3, gain: 0.1 });
+  },
   wrong() {
     tone(196, { type: 'square', dur: 0.16, gain: 0.07, slide: -70 });
     tone(147, { type: 'square', at: 0.09, dur: 0.2, gain: 0.07, slide: -50 });
   },
   already() { tone(440, { type: 'sine', dur: 0.12, gain: 0.09 }); },
+  warm() {
+    // Softer than a plain miss: low buzz, then one hopeful note.
+    tone(220, { type: 'square', dur: 0.13, gain: 0.05, slide: -40 });
+    tone(659.25, { type: 'sine', at: 0.14, dur: 0.24, gain: 0.09 });
+  },
   hint() {
     tone(1046.5, { type: 'sine', dur: 0.5, gain: 0.1 });
     tone(1568, { type: 'sine', at: 0.12, dur: 0.55, gain: 0.08 });

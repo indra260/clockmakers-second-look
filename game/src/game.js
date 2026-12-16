@@ -7,7 +7,7 @@ import { SCENES, DIFFICULTIES, PANEL_W, PANEL_H } from './data.js';
 import {
   createCampaign, startLevel, guess, useHint, useBlink, blinkActive,
   tick, remaining, togglePause, setDifficulty, formatClock,
-  serializeProgress, restoreProgress,
+  serializeProgress, restoreProgress, campaignRank,
 } from './logic.js';
 import { drawScenePanel } from './scenes.js';
 import { sfx, setMuted, isMuted, unlockAudio } from './audio.js';
@@ -198,6 +198,7 @@ export function createGame(canvas, opts = {}) {
   function onGuessResult(res, panel, gx = 300, gy = 235) {
     if (res.result === 'found') {
       sfx.found(campaign.level.streak);
+      if (res.swift) sfx.swift();
       for (const p of [0, 1]) {
         burst(PANEL_X[p] + res.diff.x, PANEL_Y + res.diff.y, GOLD);
         if (!reduceMotion) {
@@ -211,12 +212,18 @@ export function createGame(canvas, opts = {}) {
         x: PANEL_X[panel] + res.diff.x, y: PANEL_Y + res.diff.y - 34,
         str: '+' + res.points, life: 0, color: GOLD,
       });
+      if (res.swift) {
+        floaters.push({
+          x: PANEL_X[panel] + res.diff.x, y: PANEL_Y + res.diff.y - 64,
+          str: 'SWIFT +' + res.swift, life: 0, color: '#7ad3f0',
+        });
+      }
       if (campaign.screen === 'won' || campaign.screen === 'campaign') {
         sfx.win();
         saveProgress();
       }
     } else if (res.result === 'wrong') {
-      sfx.wrong();
+      if (res.warm) sfx.warm(); else sfx.wrong();
       if (!reduceMotion) shakeUntil = animTime + 0.28;
       floaters.push({
         x: PANEL_X[panel] + gx, y: PANEL_Y + gy - 30,
@@ -308,12 +315,19 @@ export function createGame(canvas, opts = {}) {
 
     // The counter: the one number a spot-the-difference player lives by.
     const left = remaining(campaign);
-    const pulse = reduceMotion ? 1 : 1 + Math.sin(animTime * 3.2) * 0.02;
-    fillRr(c, 508, 22, 264, 74, 16, left === 0 ? '#2e7d6b' : '#f4ead8');
+    const pulse = reduceMotion ? 1
+      : 1 + Math.sin(animTime * (left === 1 ? 6.4 : 3.2)) *
+        (left === 1 ? 0.045 : 0.02);
+    // The last difference turns the counter gold and quickens its
+    // pulse: the whole HUD leans in for the final find.
+    fillRr(c, 508, 22, 264, 74, 16,
+      left === 0 ? '#2e7d6b' : left === 1 ? GOLD : '#f4ead8');
     text(c, left + ' LEFT', 640, 52, Math.round(46 * pulse),
       left === 0 ? '#f4ead8' : '#2a1e44', 'center', '800',
       'Verdana, Geneva, sans-serif');
-    text(c, lv.found.size + ' of ' + scene.diffs.length + ' differences found',
+    text(c, left === 1
+        ? 'one secret left in this room'
+        : lv.found.size + ' of ' + scene.diffs.length + ' differences found',
       640, 84, 15, left === 0 ? '#d8f0e4' : '#6b5a8a', 'center', '700',
       'Verdana, Geneva, sans-serif');
 
@@ -568,7 +582,10 @@ export function createGame(canvas, opts = {}) {
     text(c, 'Four quiet rooms. Thirty-six small betrayals. Spot every difference.',
       640, 148, 20, MUTED, 'center', '400', 'Verdana, Geneva, sans-serif');
 
-    // Live preview: the Gearloft, three differences already circled.
+    // Live preview: Platform Seven at dawn, three differences
+    // already circled. The dawn train is the one scene the hand-in
+    // screenshots do not otherwise show, and its daylight palette
+    // proves the four rooms are four different worlds.
     const scale = 0.56;
     const pw = PANEL_W * scale, ph = PANEL_H * scale;
     const y = 172;
@@ -577,9 +594,9 @@ export function createGame(canvas, opts = {}) {
       c.save();
       c.translate(x, y);
       c.scale(scale, scale);
-      drawScenePanel(c, 'gearloft', panel === 1, 0, 0);
+      drawScenePanel(c, 'platform', panel === 1, 0, 0);
       c.restore();
-      for (const diff of SCENES[0].diffs.slice(0, 3)) {
+      for (const diff of SCENES[2].diffs.slice(0, 3)) {
         const mx = x + diff.x * scale, my = y + diff.y * scale;
         c.beginPath(); c.arc(mx, my, 25, 0, Math.PI * 2);
         c.strokeStyle = 'rgba(20,14,28,0.75)'; c.lineWidth = 6; c.stroke();
@@ -590,9 +607,9 @@ export function createGame(canvas, opts = {}) {
     circ(c, 640, y + ph / 2, 34, '#f4ead8');
     text(c, 'VS', 640, y + ph / 2 + 1, 24, '#2a1e44', 'center', '800',
       'Verdana, Geneva, sans-serif');
-    fillRr(c, 548, y + ph + 12, 184, 36, 12, '#f4ead8');
-    text(c, '6 LEFT TO FIND', 640, y + ph + 31, 18, '#2a1e44', 'center', '800',
-      'Verdana, Geneva, sans-serif');
+    fillRr(c, 472, y + ph + 12, 336, 36, 12, '#f4ead8');
+    text(c, 'PLATFORM SEVEN · 6 LEFT TO FIND', 640, y + ph + 31, 17,
+      '#2a1e44', 'center', '800', 'Verdana, Geneva, sans-serif');
 
     // Level cards.
     const cardY = 492, cardW = 292, cardH = 118;
@@ -651,12 +668,16 @@ export function createGame(canvas, opts = {}) {
       1244, 640, 16, MUTED, 'right', '400', 'Verdana, Geneva, sans-serif');
     text(c, 'Wrong clicks cost 5 seconds and a heart. Keys 1–4 start a scene.',
       1244, 664, 15, MUTED, 'right', '400', 'Verdana, Geneva, sans-serif');
+    const rank = campaignRank(campaign);
     text(c, campaign.totalScore > 0
       ? 'Campaign score  ' + campaign.totalScore.toLocaleString('en-US') +
-        '   ·   ' + campaign.stars.reduce((a, b) => a + b, 0) +
-        ' / 12 stars   ·   progress saved on this device'
+        '   ·   ' + rank.stars + ' / 12 stars   ·   ' + rank.title +
+        (rank.nextTitle
+          ? '   ·   ' + rank.starsToNext + ' star' +
+            (rank.starsToNext === 1 ? '' : 's') + ' to ' + rank.nextTitle
+          : '   ·   progress saved on this device')
       : 'Stars and best scores are saved on this device.',
-      640, 692, 17, GOLD, 'center', '700', 'Verdana, Geneva, sans-serif');
+      640, 692, 16.5, GOLD, 'center', '700', 'Verdana, Geneva, sans-serif');
   }
 
   // ----- overlays -----
@@ -707,9 +728,17 @@ export function createGame(canvas, opts = {}) {
         : '   ·   a flawless second look'),
       640, 422, 15, MUTED, 'center', '400', 'Verdana, Geneva, sans-serif');
     if (campaignDone) {
-      text(c, 'Campaign score ' + campaign.totalScore.toLocaleString('en-US') +
-        '  ·  ' + campaign.stars.reduce((a, b) => a + b, 0) + ' / 12 stars',
-        640, 450, 20, GOLD, 'center', '800', 'Verdana, Geneva, sans-serif');
+      const rank = campaignRank(campaign);
+      text(c, 'Campaign score ' +
+        campaign.totalScore.toLocaleString('en-US') +
+        '  ·  ' + rank.stars + ' / 12 stars',
+        640, 444, 19, GOLD, 'center', '800', 'Verdana, Geneva, sans-serif');
+      text(c, 'Rank: ' + rank.title +
+        (rank.nextTitle
+          ? '  ·  ' + rank.starsToNext + ' star' +
+            (rank.starsToNext === 1 ? '' : 's') + ' to ' + rank.nextTitle
+          : '  ·  every room, every secret'),
+        640, 466, 15.5, GOLD, 'center', '700', 'Verdana, Geneva, sans-serif');
     }
     const nextIndex = campaign.levelIndex + 1;
     if (!campaignDone && nextIndex < SCENES.length) {
