@@ -32,11 +32,17 @@ how many are left to find.
   time) · **M** — mute · **V** — after a loss, reveal the misses
   unobstructed · **1–4** — start a scene from the title screen.
 
-Wrong clicks cost 5 seconds and a heart. Finds build a streak worth
-bonus points; finishing banks a time bonus and a hearts bonus, and
-earns one to three stars per scene. Three difficulties trade time,
-hints, hearts, click radius and score multiplier. Run out of time or
-hearts and the missed differences are revealed in dashed red.
+Wrong clicks cost 5 seconds and a heart — but a miss just outside a
+difference's circle is called **warm**, so the next look is informed
+instead of blind. Finds build a streak worth bonus points, and a find
+chained within nine seconds of the previous one pays a **swift** tempo
+bonus on top. Finishing banks a time bonus and a hearts bonus, and
+earns one to three stars per scene; total stars across the campaign
+earn a clockmaker's rank, from Casual Glancer to Master of Second
+Looks, with the next rank's threshold always spelled out. Three
+difficulties trade time, hints, hearts, click radius and score
+multiplier. Run out of time or hearts and the missed differences are
+revealed in dashed red.
 
 ## What is in the game
 
@@ -52,20 +58,23 @@ hearts and the missed differences are revealed in dashed red.
   progress dots, a NEXT UP marker, per-scene stars and best scores
   with the next star's requirement spelled out, campaign total.
   Stars, best scores, difficulty and mute persist on the device.
-- **Complete screens**: title with a live circled preview and level
-  cards, pause, scene-solved with animated stars and bonus breakdown,
-  game over with the misses revealed, campaign complete.
+- **Complete screens**: title with a live circled preview of Platform
+  Seven at dawn and level cards, pause, scene-solved with animated
+  stars and bonus breakdown, game over with the misses revealed,
+  campaign complete with your clockmaker's rank.
 - **Procedural WebAudio**: music-box arpeggios that climb with your
-  streak, wooden knocks, a wrong-click buzz, hint chime, a page-flip
-  swish for the Second Look, lens click, win fanfare.
+  streak, a rising tick for a swift find, wooden knocks, a wrong-click
+  buzz (softer, with a hopeful note, when the miss was warm), hint
+  chime, a page-flip swish for the Second Look, lens click, win
+  fanfare.
 - **Pure rules, tested**: `game/src/logic.js` has no DOM and is the
   exact code `node main.ts --selftest` replays headlessly — find,
-  miss, hint (including no-repeat and no double-charge), Second Look
-  rationing and its eyes-only rule, progress save round-trip and
-  corrupt-save clamping, checklist chip fit, overlapping click zones
-  claiming the unfound difference, win, timeout, hearts-out, pause
-  and campaign completion all verified against the real difference
-  coordinates.
+  miss, warm near-miss, swift tempo bonus, hint (including no-repeat
+  and no double-charge), Second Look rationing and its eyes-only rule,
+  progress save round-trip and corrupt-save clamping, campaign rank
+  thresholds, checklist chip fit, overlapping click zones claiming the
+  unfound difference, win, timeout, hearts-out, pause and campaign
+  completion all verified against the real difference coordinates.
 - **Accessible shell**: full keyboard play with a visible crosshair,
   an aria-live line announcing finds and how many are left, and
   `prefers-reduced-motion` stilling the pulses, particles and blinking

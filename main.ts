@@ -105,6 +105,47 @@ async function selftest(): Promise<void> {
   assert(campaign.unlocked >= 2, 'win unlocks the next scene');
   assert(campaign.totalScore > 0, 'win banks campaign score');
 
+  // Swift chain and warm misses: a find inside nine seconds of the
+  // previous one pays the tempo bonus, a slow find does not, and a
+  // miss just outside a circle is admitted warm while a far miss is
+  // plainly cold. Both still cost the heart.
+  const tempo = logic.createCampaign('normal');
+  logic.startLevel(tempo, 0);
+  logic.tick(tempo, 4);
+  const tFirst = data.SCENES[0].diffs[0];
+  res = logic.guess(tempo, tFirst.x, tFirst.y, 0);
+  assert(res.swift === 80 && tempo.level.swiftCount === 1,
+    'swift find inside the window pays 40 x multiplier');
+  logic.tick(tempo, 12);
+  const tSecond = data.SCENES[0].diffs[1];
+  res = logic.guess(tempo, tSecond.x, tSecond.y, 0);
+  assert(res.swift === 0 && tempo.level.swiftCount === 1,
+    'slow find earns no swift bonus');
+  const gear = data.SCENES[0].diffs.find(
+    (d: { id: string }) => d.id === 'gear');
+  res = logic.guess(tempo, gear.x, gear.y + 75, 0);
+  assert(res.result === 'wrong' && res.warm === true,
+    'miss just outside a circle is warm');
+  res = logic.guess(tempo, 60, 440, 0);
+  assert(res.result === 'wrong' && res.warm === false,
+    'far miss is cold');
+
+  // Campaign rank: titles follow total stars and name the next step.
+  const ranked = logic.createCampaign('normal');
+  ranked.stars = [3, 3, 2, 3];
+  let rank = logic.campaignRank(ranked);
+  assert(rank.stars === 11 && rank.title === 'Keeper of the Hours' &&
+    rank.nextTitle === 'Master of Second Looks' &&
+    rank.starsToNext === 1, 'rank at 11 stars names the last step');
+  ranked.stars = [3, 3, 3, 3];
+  rank = logic.campaignRank(ranked);
+  assert(rank.title === 'Master of Second Looks' &&
+    rank.nextTitle === null, 'rank at 12 stars is the top title');
+  ranked.stars = [0, 0, 0, 0];
+  rank = logic.campaignRank(ranked);
+  assert(rank.title === 'Untested Eye' && rank.starsToNext === 1,
+    'rank at 0 stars points at the first title');
+
   // Overlapping acceptance zones: Lantern Row's hat and candy jar sit
   // 72px apart, inside each other's click radius on Easy. A click
   // nearer the already-found hat but inside the candy zone must claim
@@ -213,8 +254,8 @@ async function selftest(): Promise<void> {
   }
 
   console.log('selftest ok: 4 scenes, 36 differences, ' +
-    'find/miss/hint/second-look/progress/win/timeout/hearts/pause/' +
-    'campaign all verified; ' + shots.length +
+    'find/miss/warm/swift/hint/second-look/progress/rank/win/' +
+    'timeout/hearts/pause/campaign all verified; ' + shots.length +
     ' screenshots within caps');
 }
 
